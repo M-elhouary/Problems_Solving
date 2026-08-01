@@ -1,52 +1,45 @@
-#ifndef BIGINT_HPP
-#define BIGINT_HPP
+#pragma once
 
 #include <iostream>
-#include <sstream>
-#include <string>
+#include <vector>
 #include <algorithm>
-#include <stdexcept>
+#include <cmath>
 
-class bigint {
-private:
-	std::string value;
-	std::string addStrings(const std::string &num1, const std::string &num2) const;
-	unsigned long long stringToULL(const std::string &str) const;
-	void removeLeadingZeros();
-public:
-	bigint();
-	bigint(unsigned long long num);
-	bigint(const std::string &str);
-	bigint(const bigint& other);
+class bigint
+{
+	private:
+		std::vector<int> vec;
+		void truncatez();
+	public:
+		bigint();
+		bigint(const std::string& s);
+		bigint(unsigned long long num);
+		bigint(const bigint& other);
+		bigint& operator=(const bigint& other);
+		~bigint();
 
-	bigint& operator=(const bigint& other);
+		bigint operator+(const bigint& other) const;
+		bigint& operator+=(const bigint& other);
 
-	bigint operator+(const bigint& other) const;
-	bigint operator+(unsigned long long num) const;
-	bigint& operator+=(const bigint& other);
-	bigint& operator+=(unsigned long long num);
+		bigint& operator++();
+		bigint operator++(int);
 
-	bigint& operator++();
-	bigint operator++(int);
+		bigint operator<<(int i) const;
+		bigint operator>>(int i) const;
+		bigint& operator<<=(int i);
+		bigint& operator>>=(int i);
 
-	bigint operator<<(int shift) const;
-	bigint operator>>(int shift) const;
-	bigint& operator<<=(int shift);
-	bigint& operator>>=(int shift);
+		bigint operator<<(const bigint& other) const;
+		bigint operator>>(const bigint& other) const;
+		bigint& operator<<=(const bigint& other);
+		bigint& operator>>=(const bigint& other);
 
-	bigint operator<<(const bigint& shift) const;
-	bigint operator>>(const bigint& shift) const;
-	bigint& operator<<=(const bigint& shift);
-	bigint& operator>>=(const bigint& shift);
+		bool operator<(const bigint& other) const;
+		bool operator>(const bigint& other) const;
+		bool operator<=(const bigint& other) const;
+		bool operator>=(const bigint& other) const;
+		bool operator==(const bigint& other) const;
+		bool operator!=(const bigint& other) const;
 
-	bool operator<(const bigint& shift) const;
-	bool operator>(const bigint& shift) const;
-	bool operator<=(const bigint& shift) const;
-	bool operator>=(const bigint& shift) const;
-	bool operator==(const bigint& shift) const;
-	bool operator!=(const bigint& shift) const;
-
-	friend std::ostream& operator<<(std::ostream& os, const bigint& bi);
+		friend std::ostream& operator<<(std::ostream& os, const bigint& b);
 };
-
-#endif

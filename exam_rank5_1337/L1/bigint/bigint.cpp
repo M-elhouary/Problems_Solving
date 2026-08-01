@@ -1,149 +1,213 @@
 #include "bigint.hpp"
 
-std::string bigint::addStrings(const std::string &num1, const std::string &num2) const {
-	std::string result;
-	int carry = 0;
-	int i = num1.size() - 1;
-	int j = num2.size() - 1;
-
-	while (i >= 0 || j >= 0 || carry)
-	{
-		int sum = carry;
-		if (i >= 0)
-			sum += num1[i--] - '0';
-		if (j >= 0)
-			sum += num2[j--] - '0';
-		result += (sum % 10) + '0';
-		carry = sum / 10;
-	}
-	std::reverse(result.begin(), result.end());
-	return result;
-}
-unsigned long long bigint::stringToULL(const std::string &str) const {
-	unsigned long long result = 0;
-	for (std::string::size_type i = 0; i < str.size(); ++i)
-	{
-		char c = str[i];
-		if (!isdigit(c))
-			throw std::invalid_argument("Invalid number format");
-		result = result * 10 + (c - '0');
-	}
-	return result;
-}
-void bigint::removeLeadingZeros() {
-	while (value.size() > 1 && value[0] == '0')
-		value.erase(0,1);
-}
-
-
-bigint::bigint() : value ("0") {}
-bigint::bigint(unsigned long long num) : value(std::to_string(num)) {}
-bigint::bigint(const std::string &str) : value(str)
+void bigint::truncatez()
 {
-	removeLeadingZeros();
+	while (vec.size() > 1 && vec.back() == 0)
+		vec.pop_back();
 }
-bigint::bigint(const bigint& other) : value(other.value) {}
 
+bigint::bigint()
+{
+	vec.push_back(0);
+}
+
+bigint::bigint(const std::string& s)
+{
+	vec.clear();
+	size_t i = 0;
+	while (i < s.size() && std::isspace(s[i]))
+		++i;
+	size_t start = i;
+	while (i < s.size() && std::isdigit(s[i]))
+		++i;
+	if (i == start)
+	{
+		vec.push_back(0);
+		return;
+	}
+	for (size_t j = i; j-- > start;)
+		vec.push_back(s[j] - '0');
+	truncatez();
+}
+
+bigint::bigint(unsigned long long num)
+{
+	if (num == 0)
+		vec.push_back(0);
+	while (num > 0)
+	{
+		vec.push_back(num % 10);
+		num = num / 10;
+	}
+}
+
+bigint::bigint(const bigint& other) : vec(other.vec)
+{}
 
 bigint& bigint::operator=(const bigint& other)
 {
-	if (this != &other)
-		value = other.value;
+	if (*this != other)
+		vec = other.vec;
 	return *this;
 }
 
+bigint::~bigint()
+{}
 
-bigint bigint::operator+(const bigint& other) const {
-	return bigint(addStrings(value, other.value));
+bigint bigint::operator+(const bigint& other) const
+{
+	bigint res;
+	res.vec.clear();
+	int c = 0;
+	size_t max = std::max(vec.size(), other.vec.size());
+	for (size_t i = 0; i < max || c; i++)
+	{
+		int sum = c;
+		if (i < vec.size())
+			sum += vec[i];
+		if (i < other.vec.size())
+			sum += other.vec[i];
+		res.vec.push_back(sum % 10);
+		c = sum /10;
+	}
+	return res;
 }
-bigint bigint::operator+(unsigned long long num) const {
-	return *this + bigint(num);
-}
-bigint& bigint::operator+=(const bigint& other) {
-	value = addStrings(value, other.value);
+
+bigint& bigint::operator+=(const bigint& other)
+{
+	*this = *this + other;
 	return *this;
 }
-bigint& bigint::operator+=(unsigned long long num) {
-	return *this += bigint(num);
-}
 
-
-bigint& bigint::operator++() {
-	*this +=1;
+bigint& bigint::operator++()
+{
+	*this += bigint(1);
 	return *this;
 }
-bigint bigint::operator++(int) {
-	bigint temp(*this);
+
+bigint bigint::operator++(int)
+{
+	bigint tmp(*this);
 	++(*this);
-	return temp;
+	return tmp;
 }
 
-
-bigint bigint::operator<<(int shift) const {
-	if (shift <= 0)
+bigint bigint::operator<<(int i) const
+{
+	if (*this == bigint(0))
 		return *this;
-	return bigint(value + std::string(shift, '0'));
+	bigint res(*this);
+	res.vec.insert(res.vec.begin(), i, 0);
+	return res;
 }
-bigint bigint::operator>>(int shift) const {
-	if (shift <= 0 || shift >= static_cast<int>(value.size()))
-		return bigint(0);
-	return bigint(value.substr(0, value.size() - shift));
-}
-bigint& bigint::operator<<=(int shift) {
-	if (shift > 0)
-		value += std::string(shift, '0');
-	removeLeadingZeros();
-	return *this;
-}
-bigint& bigint::operator>>=(int shift) {
-	if (shift <= 0 || shift >= static_cast<int>(value.size()))
-		value = "0";
+
+bigint bigint::operator>>(int i) const
+{
+	bigint res(*this);
+	if (i < 0 || static_cast<size_t>(i) >= vec.size())
+	{
+		res.vec.clear();
+		res.vec.push_back(0);
+	}
 	else
-		value = value.substr(0, value.size() - shift);
-	removeLeadingZeros();
+		res.vec.erase(res.vec.begin(), res.vec.begin() + i);
+	res.truncatez();
+	return res;
+}
+
+bigint& bigint::operator<<=(int i)
+{
+	if (*this == bigint(0))
+		return *this;
+	vec.insert(vec.begin(), i, 0);
 	return *this;
 }
 
-
-bigint bigint::operator<<(const bigint& shift) const {
-	return *this << stringToULL(shift.value);
-}
-bigint bigint::operator>>(const bigint& shift) const {
-	return *this >> stringToULL(shift.value);
-}
-bigint& bigint::operator<<=(const bigint& shift) {
-	removeLeadingZeros();
-	return *this <<= stringToULL(shift.value);
-}
-bigint& bigint::operator>>=(const bigint& shift) {
-	removeLeadingZeros();
-	return *this >>= stringToULL(shift.value);
+bigint& bigint::operator>>=(int i)
+{
+	if (i < 0 || static_cast<size_t>(i) >= vec.size())
+	{
+		vec.clear();
+		vec.push_back(0);
+	}
+	else
+		vec.erase(vec.begin(), vec.begin() + i);
+	truncatez();
+	return *this;
 }
 
-
-bool bigint::operator<(const bigint& other) const {
-	if (value.size() != other.value.size())
-		return value.size() < other.value.size();
-	return value < other.value;
+bigint bigint::operator<<(const bigint& other) const
+{
+	unsigned int num = 0;
+	for (size_t i = 0; i < other.vec.size();i++)
+		num += other.vec[i] * std::pow(10, i);
+	return *this << num;
 }
-bool bigint::operator>(const bigint& other) const {
+
+bigint bigint::operator>>(const bigint& other) const
+{
+	unsigned int num = 0;
+	for (size_t i = 0; i < other.vec.size();i++)
+		num += other.vec[i] * std::pow(10, i);
+	return *this >> num;
+}
+
+bigint& bigint::operator<<=(const bigint& other)
+{
+	unsigned int num = 0;
+	for (size_t i = 0; i < other.vec.size();i++)
+		num += other.vec[i] * std::pow(10, i);
+	return *this <<= num;
+}
+
+bigint& bigint::operator>>=(const bigint& other)
+{
+	unsigned int num = 0;
+	for (size_t i = 0; i < other.vec.size();i++)
+		num += other.vec[i] * std::pow(10, i);
+	return *this >>= num;
+}
+
+bool bigint::operator<(const bigint& other) const
+{
+	if (vec.size() != other.vec.size())
+		return vec.size() < other.vec.size();
+	for (size_t i = vec.size(); i-- > 0;)
+	{
+		if (vec[i] != other.vec[i])
+			return vec[i] < other.vec[i];
+	}
+	return false;
+}
+
+bool bigint::operator>(const bigint& other) const
+{
 	return other < *this;
 }
-bool bigint::operator<=(const bigint& other) const {
-	return !(other < *this);
+
+bool bigint::operator<=(const bigint& other) const
+{
+	return !(*this > other);
 }
-bool bigint::operator>=(const bigint& other) const {
+
+bool bigint::operator>=(const bigint& other) const
+{
 	return !(*this < other);
 }
-bool bigint::operator==(const bigint& other) const {
-	return value == other.value;
-}
-bool bigint::operator!=(const bigint& other) const {
-	return value != other.value;
+
+bool bigint::operator==(const bigint& other) const
+{
+	return vec == other.vec;
 }
 
+bool bigint::operator!=(const bigint& other) const
+{
+	return vec != other.vec;
+}
 
-std::ostream& operator<<(std::ostream& os, const bigint& bi) {
-	os << bi.value;
+std::ostream& operator<<(std::ostream& os, const bigint& b)
+{
+	for (size_t i = b.vec.size(); i-- > 0;)
+		os << static_cast<char>('0' + b.vec[i]);
 	return os;
 }
