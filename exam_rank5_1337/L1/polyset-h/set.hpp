@@ -7,6 +7,7 @@ class set
 {
 private:
 	searchable_bag *bag;
+
 public:
 	set(searchable_bag &bag_ref);
 	set(const set &other);

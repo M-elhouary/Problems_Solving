@@ -6,6 +6,9 @@ void bigint::truncatez()
 		vec.pop_back();
 }
 
+
+
+// canonical form
 bigint::bigint()
 {
 	vec.push_back(0);
@@ -54,6 +57,13 @@ bigint& bigint::operator=(const bigint& other)
 bigint::~bigint()
 {}
 
+
+//1235
+//
+
+
+// Arithmetic operators + 
+
 bigint bigint::operator+(const bigint& other) const
 {
 	bigint res;
@@ -67,7 +77,7 @@ bigint bigint::operator+(const bigint& other) const
 			sum += vec[i];
 		if (i < other.vec.size())
 			sum += other.vec[i];
-		res.vec.push_back(sum % 10);
+		res.vec.push_back(sum % 10);	
 		c = sum /10;
 	}
 	return res;
@@ -91,6 +101,13 @@ bigint bigint::operator++(int)
 	++(*this);
 	return tmp;
 }
+
+
+
+
+
+// Bitwise shift operators << and >>
+
 
 bigint bigint::operator<<(int i) const
 {
@@ -135,7 +152,7 @@ bigint& bigint::operator>>=(int i)
 	truncatez();
 	return *this;
 }
-
+// 124 >> 421 
 bigint bigint::operator<<(const bigint& other) const
 {
 	unsigned int num = 0;
@@ -167,6 +184,9 @@ bigint& bigint::operator>>=(const bigint& other)
 		num += other.vec[i] * std::pow(10, i);
 	return *this >>= num;
 }
+
+
+// Comparison operators <, >, <=, >=, ==, !=
 
 bool bigint::operator<(const bigint& other) const
 {
@@ -205,6 +225,10 @@ bool bigint::operator!=(const bigint& other) const
 	return vec != other.vec;
 }
 
+
+
+
+// Stream output operator <<
 std::ostream& operator<<(std::ostream& os, const bigint& b)
 {
 	for (size_t i = b.vec.size(); i-- > 0;)
